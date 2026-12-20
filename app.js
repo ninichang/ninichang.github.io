@@ -78,8 +78,12 @@ function addEconomy(p){
 .atlas .arm:last-child:after{content:"";position:absolute;left:-19px;top:37px;bottom:0;width:1px;background:var(--page)}
 .atlas .arm>summary{min-height:72px;font-size:18px;padding:11px 16px}
 }
+.atlas-links{display:flex;justify-content:center;flex-wrap:wrap;gap:12px;margin:32px 0}
+.atlas-links a{border-radius:10px;border:1px solid var(--line);padding:12px 17px;font-size:15px;font-weight:600;text-decoration:none}
+.atlas-links a:first-child{background:#322f2a;color:white}
+.atlas-links a:hover{border-color:var(--signal)}
 </style>
 <h1>Global Economy<span lang="zh">全球经济系统</span></h1>
 <div class="tree">${groups.map(([label,cn,tone,wash,items])=>'<details class="arm" '+(matchMedia('(min-width:941px)').matches?'open':'')+' style="--tone:'+tone+';--wash:'+wash+'"><summary><div>'+label+'<span lang="zh">'+cn+'</span></div></summary><div class="twigs">'+items.map(([topic,...leaves])=>'<details class="twig"><summary>'+topic+'</summary><ul>'+leaves.map(x=>'<li>'+x+'</li>').join('')+'</ul></details>').join('')+'</div></details>').join('')}</div>
-</section></main>`;
+<div class="atlas-links"><a href="https://app.diagrams.net/#Uhttps%3A%2F%2Fninichang.github.io%2FGlobal-Economy.drawio" target="_blank" rel="noopener">Edit in draw.io ↗</a><a href="Global-Economy.drawio" download>Download .drawio ↓</a></div></section></main>`;
 }
