@@ -36,8 +36,8 @@ function addEconomy(p){
  titles.economy='The Economy as a System — Nini Chang';
  p.economy=p['muse-outfit-agent'].split('<h1>')[0]+`
 <h1>The Economy as a System</h1>
-<dl class="project-date"><dt>In progress</dt><dd>December 2026 · v0.1</dd></dl>
-<p class="case-intro">If we spent 10% more this year, did we actually produce more? I built a tiny economy to see how much I could learn from one number.</p>
+<dl class="project-date"><dt>In progress</dt><dd>December 2026 · v0.2</dd></dl>
+<p class="case-intro">How does a rate change in one country reach a household in another? I’m using Donella Meadows’ <i>Thinking in Systems</i> to map those connections, then testing my assumptions against cases from 小Lin说.</p>
 <div class="econ">
 <style>
 .econ{max-width:800px;margin:32px auto;line-height:1.55}
@@ -52,8 +52,24 @@ function addEconomy(p){
 .econ details{border-top:1px solid var(--line);padding:15px 0}
 .econ summary{font-weight:600;cursor:pointer}
 .econ small{color:var(--ink-soft)}
+.econ button[aria-pressed=true]{background:#514638;color:white}
+.econ .reading{background:var(--surface);padding:18px;border-radius:14px;margin:16px 0}
+.econ .reading p{margin:6px 0}
+.econ .world{color:#514638}
+.econ .world text{font-family:Figtree,sans-serif}
+.econ .modes{display:flex;align-items:center;flex-wrap:wrap;gap:4px}
+.econ .modes small{width:90px}
+@media(max-width:600px){.econ .world{margin:0 -14px}.econ .modes small{width:100%}}
 </style>
-<b>01 &nbsp; / &nbsp; One island, one bakery</b>
+<b>The global economy</b>
+<p>Start inside one economy. “Other economies” contains its trading and financial partners, each with its own version of this network. All draw on a shared environment.</p>
+<div class="world">${worldMap()}</div>
+<small>Solid arrows show selected flows. Dashed arrows show signals. Choose a path to highlight it.</small>
+${[['Structure','All links','Trade & capital','Capacity'],['Dynamics','Income','Rates','Fiscal policy'],['Case studies','Japan','US dollar']].map(([group,...items],j)=>'<div class="modes"><small>'+group+'</small>'+items.map((t,k)=>'<button aria-pressed="'+(!j&&!k)+'" data-trace="'+[[0,4,5],[1,2,3],[6,7]][j][k]+'">'+t+'</button>').join('')+'</div>').join('')}
+<div class="reading" aria-live="polite"><b>${pathsEconomy[0][1]}</b><p>${pathsEconomy[0][2]}</p></div>
+<details><summary>Map boundaries and assumptions</summary><p>This map follows income, finance and resources across borders. Households supply labour and receive income. Firms supply goods and services. The map omits many return flows, including loan repayments. Finance groups banks and markets. Technology, demographics and institutions shape the strength of each connection. No single actor controls the whole system.</p><p>Highlighted paths are hypotheses to test. The arrows indicate direction, not size or certainty. <a href="https://www.ecb.europa.eu/mopo/intro/transmission/html/index.en.html">ECB on monetary transmission ↗</a></p></details>
+<details><summary>Drill-down · Households and firms — explore GDP</summary><p>If spending rises 10%, how much more did the economy produce?</p>
+<b>One island, one bakery</b>
 <p>Last year the island baked and sold 100 loaves at $2 each. That’s $200 of GDP. Bread is the only final good, all inputs are local and every loaf sells.</p>
 <div class="panel">
 <b>Try two ways to reach $220</b><br>
@@ -65,11 +81,7 @@ Nominal GDP · <b id="en">$220 (+10%)</b><div class="track"><div id="nb" style="
 Real GDP · <b id="er">$200 (0%)</b><div class="track"><div id="rb" style="width:60%;background:#5f8486"></div></div>
 <small>Black marks show last year’s $200. Real GDP uses last year’s price.</small>
 <p id="explain">The island spent $20 more for exactly the same number of loaves.</p></div></div>
-<b>02 &nbsp; / &nbsp; Follow the money</b>
-<svg viewBox="0 0 340 205" style="width:100%;max-width:520px;display:block;margin:18px auto" role="img" aria-label="Households pay the bakery, which returns wages and profits. Government transfers and bank loans enter the loop."><defs><marker id="arr" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto"><path fill="#87694a" d="M0 0L6 3L0 6Z"/></marker></defs>
-<g stroke="#87694a" fill="none" stroke-width="1.6" marker-end="url(#arr)"><path d="M50 36V98"/><path d="M275 36V98"/><path d="M65 102V73H275V100"/><path d="M275 145V177H65V145"/><path d="M180 17V31H237"/></g>
-<g fill="#f3ede4"><rect x="5" y="101" width="120" height="44" rx="11"/><rect x="215" y="101" width="120" height="44" rx="11"/></g>
-<g text-anchor="middle" font-size="13" fill="#2b2a28"><text x="65" y="130">Households</text><text x="275" y="130">Bakery</text><text x="65" y="25">Government</text><text x="275" y="25">Banks</text><text x="170" y="66">Bread payments</text><text x="170" y="196">Wages + profits</text><text x="180" y="13" font-size="11">Central bank</text><text x="25" y="59" font-size="11">Transfers</text><text x="301" y="59" font-size="11">Loans</text></g></svg>
+<b>Follow the money</b>
 <p>Households buy bread → the bakery earns revenue → wages and profits go back to households → households can buy bread again.</p>
 <p>That loop can amplify demand. But what happens when the oven is full? Open each connection to see where the story might change.</p>
 <details open><summary>Businesses ↔ households · capacity</summary>Ovens are a stock. New installations add to it, retirements reduce it. Bread production is a flow. Extra orders can arrive today, while the next oven takes months to install.</details>
@@ -78,7 +90,7 @@ Real GDP · <b id="er">$200 (0%)</b><div class="track"><div id="rb" style="width
 <details><summary>Rest of the world ↔ bakery · trade</summary>Relax the local-input assumption. If the bakery imports flour, its cost must be excluded when counting domestic production. A weaker currency can also make that flour more expensive.</details>
 <p><b>Next question</b> · If borrowing gets cheaper, why might nobody buy another oven?</p>
 <small>Inspired by Donella Meadows’ <i>Thinking in Systems</i> and <a href="https://www.youtube.com/watch?v=P-NmMX9rlYQ">小Lin说 on GDP</a>. <a href="https://bea.gov/news/gdp-release-additional-information">GDP definitions</a>. The island is a simplified accounting exercise. You set both inputs independently.</small>
-</div></article></main>`;
+</details></div></article></main>`;
 }
 function updateBread(event){
  const box=event.target.closest('.econ');
@@ -97,3 +109,44 @@ function updateBread(event){
 }
 document.addEventListener('input',updateBread);
 document.addEventListener('click',updateBread);
+
+function worldMap(){
+ const nodes=[
+ [26,34,'Central bank','Policy rate'],[334,34,'Finance','Loans outstanding'],
+ [26,175,'Households','Savings balances'],[334,175,'Firms','Productive capital'],
+ [26,316,'Government','Public debt'],[334,316,'Other economies','Foreign assets'],
+ [180,450,'Environment','Resource reserves']];
+ const links=[
+ ['M186 66H334',260,57,'Policy signal'],
+ ['M414 98V175',385,145,'Credit'],
+ ['M186 191H334',245,182,'Spending'],
+ ['M334 224H186',260,245,'Income'],
+ ['M60 239V316',38,280,'Taxes'],
+ ['M151 316V239',198,280,'Transfers'],
+ ['M186 348H280V259H358V239',281,296,'Orders'],
+ ['M393 239V316',368,305,'Exports'],
+ ['M480 316V239',471,269,'Imports'],
+ ['M494 66H513V348H494',473,127,'Capital flows'],
+ ['M280 450V398H313V247H337V239',323,419,'Materials'],
+ ['M334 205H311V118H106V98',188,139,'Inflation signal']];
+ return '<svg role="img" aria-label="Global economy. A representative economy trades and invests across borders. Select a path below for a text explanation." viewBox="0 0 530 530" style="width:100%;max-width:560px;display:block;margin:auto"><defs><marker id="tip" orient="auto-start-reverse" markerWidth="6" markerHeight="6" refX="5" refY="3"><path d="M0 0L6 3L0 6Z" fill="#645647"/></marker></defs>'+
+ links.map(([d,x,y,label],i)=>'<g data-edge="'+i+'"><path fill="none" stroke="currentColor" stroke-width="2" '+([0,11].includes(i)?'stroke-dasharray="5 4" ':'')+(i===9?'marker-start="url(#tip)" ':'')+'marker-end="url(#tip)" d="'+d+'"/><text x="'+x+'" y="'+y+'" text-anchor="middle" font-size="15" stroke="#fbf9f6" stroke-width="5" paint-order="stroke" fill="currentColor">'+label+'</text></g>').join('')+
+ nodes.map(([x,y,a,b],i)=>'<g transform="translate('+x+' '+y+')" text-anchor="middle" fill="#2b2a28"><rect width="160" height="64" rx="12" fill="'+['#efe4d5','#e3e3f0','#dcebe7','#dcebe7','#efe4d5','#e2e9f3','#e6ebd9'][i]+'"/><text x="80" y="26" font-size="17" font-weight="650">'+a+'</text><text x="80" y="47" font-size="14">'+b+'</text></g>').join('')+'</svg>';
+}
+const pathsEconomy=[
+ [null,'Structure · What accumulates?','Each box pairs an actor or subsystem with a stock it tracks, except the central bank, which shows a policy lever. Follow a solid arrow for a flow and a dashed arrow for information. A loan is an asset to the lender and a debt to the borrower. Count it once when measuring credit.'],
+ [[2,3],'R1 · Income and spending','More spending can raise firms’ revenue, wages and profits. Households may spend part of that income, reinforcing the initial change. The same loop can amplify a downturn. Saving and imports weaken the local effect.'],
+ [[11,0,1],'B1 · Inflation and interest rates','When demand outruns capacity, prices may rise faster. A central bank may raise rates. Costlier credit can slow investment and ease price pressure after a delay. This balancing loop is weaker when the problem is scarce fuel.'],
+ [[4,5,2,3,6],'B2 · Fiscal stabilisers','During a downturn, tax receipts tend to fall and eligible households may receive more benefits. That cushions spending and limits the decline in income. Government orders can also support firms. The deficit is a flow, public debt is a stock.'],
+ [[7,8,9],'Across borders · Follow both sides','One economy’s exports are another’s imports. When a foreign investor buys a domestic bond, the investor gains an asset and the issuer owes a debt. Exchange rates affect prices in each currency. Worldwide, exports and imports cancel in principle.'],
+ [[10,1,6],'Long delays · Productive capacity','Credit and public orders can encourage investment. New equipment adds capacity only after installation. Depreciation erodes it. Extraction depletes resource stocks, and renewable resources can recover only as fast as they regenerate.'],
+ [[0,1,2,3,11],'Japan · Why might cheaper credit fail?','Suppose firms use cash to repay debt after an asset crash. Each decision can make sense on its own. Together, cuts to investment can reduce income and demand, making debt harder to repay. Look for evidence of weak loan demand versus banks refusing to lend.'],
+ [[7,8,9,0],'The dollar · Who feels a rate change?','Suppose US yields rise and the dollar strengthens. An importer paying in dollars faces higher local costs. A borrower with dollar debt and local revenue faces higher repayments. Which effect survives if the firm also earns dollars?']
+];
+function showEconomyPath(b){
+ const root=b.closest('.econ'),i=+b.dataset.trace,[edges,title,body]=pathsEconomy[i];
+ root.querySelectorAll('[data-edge]').forEach(g=>g.style.opacity=!edges||edges.includes(+g.dataset.edge)?1:.12);
+ root.querySelectorAll('[data-trace]').forEach(x=>x.setAttribute('aria-pressed',x===b));
+ root.querySelector('.reading').innerHTML='<b>'+title+'</b><p>'+body+'</p>'+ (i>5?'<a href="https://www.youtube.com/watch?v='+(i===6?'Ls9Qlhsu9AA':'Q73s8v_d46M')+'">Watch 小Lin说 ↗</a>':'');
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-trace]');if(b)showEconomyPath(b)});
