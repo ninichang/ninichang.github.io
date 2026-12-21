@@ -321,3 +321,29 @@ document.addEventListener('click',e=>{
  const sel=document.querySelector('#solutions');
  traceSolution(sel.value,+sel.dataset.step+(e.target.id==='nextStep'?1:-1));
 });
+
+// Keep wrapped navigation menus attached to their trigger on small screens.
+function alignPortfolioMenu() {
+  const mobile = window.matchMedia('(max-width: 600px)').matches;
+  document.querySelectorAll('.portfolio-nav > .nav-dropdown[open]').forEach(dropdown => {
+    const menu = dropdown.querySelector('.nav-menu');
+    if (!menu) return;
+    if (!mobile) {
+      dropdown.style.removeProperty('position');
+      menu.style.removeProperty('left');
+      menu.style.removeProperty('right');
+      return;
+    }
+    dropdown.style.position = 'relative';
+    menu.style.right = 'auto';
+    menu.style.left = '0px';
+    const trigger = dropdown.getBoundingClientRect();
+    const available = document.documentElement.clientWidth - 16 - trigger.left;
+    menu.style.left = Math.min(0, available - menu.offsetWidth) + 'px';
+  });
+}
+document.addEventListener('toggle', event => {
+  if (event.target.matches('.portfolio-nav > .nav-dropdown[open]')) alignPortfolioMenu();
+}, true);
+window.addEventListener('resize', alignPortfolioMenu);
+document.fonts?.addEventListener('loadingdone', alignPortfolioMenu);
