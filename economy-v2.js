@@ -1,138 +1,94 @@
 (()=>{
-const host=document.querySelector('#root');
+const host=document.getElementById("root");
 function mount(){
- const original=host.querySelector('.econView');
- if(!original||host.querySelector('#economy-v2'))return;
- const box=document.createElement('section');box.id='economy-v2';original.after(box);
- const jump=document.createElement('button');
- jump.textContent='Compare V2 ↓';jump.style.cssText='background:#205e50;color:white;border:0;border-radius:8px;padding:8px 13px;cursor:pointer;font:600 14px Figtree,sans-serif';
- jump.onclick=()=>{const selected=original.querySelector('#solutions').value;if(selected!==''&&selected!==scenario){remember();scenario=selected;step=0;draw()}box.scrollIntoView({block:'start'})};
- original.querySelector('.econBar').append(jump);
- const root=box.attachShadow({mode:'open'}), $=s=>root.querySelector(s);
- const nodes=new Map(),edges=[],groups=['Physical foundations','Real economy','Government and institutions','Information and expectations','Financial system'];
- original.querySelectorAll('[data-node]').forEach(g=>{
- const [en,zh]=g.querySelectorAll('text');
- nodes.set(g.dataset.node,{zh:zh.textContent,c:en.getAttribute('fill'),bg:g.querySelector('rect').getAttribute('fill'),group:+g.dataset.pair});
- });
- original.querySelectorAll('[data-ends]').forEach(g=>{
- const [a,b]=JSON.parse(g.dataset.ends),label=g.querySelector('text')?.textContent.trim()||'',dash=g.querySelector('polyline')?.getAttribute('stroke-dasharray');
- if(!nodes.has(a)||!nodes.has(b)||edges.some(e=>e.a===a&&e.b===b))return;
- const negative=['−','subtract','divisor','÷','reduces','may reduce','may erode'].includes(label);
- edges.push({a,b,label,dash,sign:negative?'−':['uncertainty','anchors'].includes(label)?'±':'+'});
- });
- const names=[...nodes.keys()].sort(),options=names.map(n=>'<option value="'+n+'">'+n+' · '+nodes.get(n).zh+'</option>').join('');
+ const original=host.querySelector(".econView");
+ if(!original||host.querySelector("#economy-v2"))return;
+ const box=document.createElement("section");box.id="economy-v2";original.after(box);
+ const jump=document.createElement("button");
+ jump.textContent="Compare V2 ↓";jump.style.cssText="background:#205e50;color:white;border:0;border-radius:8px;padding:8px 13px;cursor:pointer;font:600 14px Figtree,sans-serif";
+ original.querySelector(".econBar").append(jump);
+ const root=box.attachShadow({mode:"open"}),$=s=>root.querySelector(s);
+ const nodes=[
+ ["Currency strength","本币强度",140,65,0,"A stronger currency makes imports cheaper, which can slow inflation. Higher relative interest rates can attract capital and support the currency."],
+ ["Policy rate","政策利率",420,65,0,"Central banks may raise rates when inflation rises. Tighter policy can raise borrowing costs and strengthen the currency."],
+ ["Borrowing costs","借贷成本",700,65,0,"Higher rates can discourage spending and investment. As old bonds mature, refinancing can also raise government interest payments."],
+ ["Public debt","政府债务",980,65,2,"Deficits add to debt. More debt increases interest payments at a given rate and may raise the risk premium lenders require."],
+ ["Inflation","通胀率",140,230,0,"Demand running ahead of capacity can push prices up. When wages lag, households lose purchasing power."],
+ ["Aggregate demand","总需求",420,230,1,"Consumption feeds demand. When firms have spare capacity, they can meet extra orders by producing more. Near capacity, prices tend to rise."],
+ ["Real output","实际产出",700,230,1,"Higher production can generate jobs and earnings. A larger tax base can reduce the deficit if spending stays unchanged."],
+ ["Fiscal deficit","财政赤字",980,230,2,"A deficit is the annual gap between spending, including interest, and revenue. Financing that gap by borrowing adds to the stock of debt."],
+ ["Consumption","居民消费",420,395,1,"More disposable income can support spending. Rising prices can squeeze consumption if household incomes fail to keep pace."],
+ ["Disposable income","可支配收入",700,395,1,"Employment and wages connect output to household income after taxes and transfers. Households can spend or save that income."]
+ ];
+ // Source, destination, polarity, path, sign position, delayed response
+ const links=[
+ [1,0,1,"M329 65H234",281,65],
+ [0,4,-1,"M140 98V194",140,146,1],
+ [4,1,1,"M231 210Q298 183 379 100",302,169,1],
+ [1,2,1,"M511 65H606",559,65],
+ [2,5,-1,"M665 98Q612 181 514 215",603,168,1],
+ [5,4,1,"M329 230H234",282,230],
+ [5,6,1,"M511 230H606",559,230],
+ [6,9,1,"M700 263V359",700,311,1],
+ [9,8,1,"M609 395H514",562,395],
+ [8,5,1,"M420 362V266",420,314],
+ [4,8,-1,"M140 263Q140 395 326 395",189,364],
+ [6,7,-1,"M791 230H886",838,230],
+ [7,3,1,"M1014 197V101",1014,149],
+ [3,7,1,"M946 98V194",946,146,1],
+ [3,2,1,"M889 65H794",842,65],
+ [2,7,1,"M746 98Q807 176 886 210",812,163,1]
+ ];
+ const modes=[
+ ["All links","How do the three systems interact?","Follow the arrows or select a variable to see its immediate connections. Each link shows a possible effect, holding other factors constant."],
+ ["B1 · Interest rates","Higher rates can cool demand","Inflation can prompt a rate rise. More expensive credit can curb demand and ease price pressure.",[2,3,4,5]],
+ ["B2 · Exchange rates","A stronger currency can slow inflation","Higher relative rates can support the currency. Cheaper imports can ease inflation and reduce pressure for further rate rises.",[0,1,2]],
+ ["R1 · Income","Spending can generate more income","Extra demand can raise output and household income. Some of that income returns as spending, reinforcing demand.",[6,7,8,9]],
+ ["R2 · Public debt","Interest costs can compound","Borrowing to fund a deficit adds to debt. Interest payments can widen the next deficit, especially if lenders demand higher rates.",[12,13,14,15]],
+ ["B3 · Purchasing power","Rising prices can weaken spending","If incomes lag prices, households can afford less. Weaker demand can then reduce price pressure.",[10,9,5]]
+ ];
  root.innerHTML=`<style>
- :host{display:block;margin:48px auto 32px;max-width:1240px;scroll-margin-top:24px;color:#292e2b;font:16px/1.4 Figtree,system-ui,sans-serif}
- *{box-sizing:border-box}button,select{font:inherit;color:inherit;cursor:pointer}button,select,.panel{border:1px solid #ded9ce;background:#fffdf9;border-radius:10px}
- button,select{padding:9px 12px;font-size:14px;font-weight:600;min-height:39px}button:hover,select:hover{border-color:#276d5b}button:focus-visible,select:focus-visible,.scroll:focus-visible{outline:3px solid #ba8037;outline-offset:2px}
- button[aria-pressed=true]{background:#205e50;color:white;border-color:#205e50}button:disabled{cursor:default;opacity:.42}
- .head,.tools,.foot,.bar,.hint,.legend{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.head,.foot,.hint{justify-content:space-between}
- .head{margin-bottom:18px}h2{font:650 clamp(26px,3vw,38px)/1.1 'Bricolage Grotesque',system-ui;letter-spacing:-.04em;margin:7px 0}
- small,label,.cap{display:block;font-size:12px;font-weight:700;letter-spacing:.06em;color:#58695e}
- small{color:#205e50;letter-spacing:.14em}p{margin:5px 0;color:#625e58}
- .panel{overflow:hidden;border-radius:17px}.tools{padding:16px 20px;background:#f4f0e9;align-items:flex-end;gap:12px 18px;border-bottom:1px solid #ded9ce}
- label{margin-bottom:5px}.field{flex:1;min-width:180px}select{width:100%;max-width:100%;text-overflow:ellipsis}
- .seg{display:flex}.seg button{border-radius:0;margin-left:-1px}.seg button:first-child{border-radius:9px 0 0 9px;margin-left:0}.seg button:last-child{border-radius:0 9px 9px 0}
- .hint,.foot{padding:12px 20px;font-size:14px}.hint{background:#fffdf9;min-height:54px}
- .scroll{overflow:auto;max-height:min(68vh,700px);background:radial-gradient(#dad9cf88 .8px,transparent .9px) 0 0/17px 17px;border-block:1px solid #e8e3da;overscroll-behavior:contain}
- .plot{position:relative;margin:auto}.plot svg{position:absolute;inset:0;pointer-events:none}
- .node{position:absolute;padding:6px 7px;display:grid;align-content:center;justify-items:center;line-height:1.12;gap:4px;letter-spacing:0;font-size:14px;border-color:var(--color);color:var(--color);background:var(--bg);border-radius:12px;box-shadow:0 2px 3px #392c1506}
- .node span{font-size:12px;font-weight:500}.node.focus{background:var(--color);color:white;box-shadow:0 0 0 4px var(--bg)}.node:hover{box-shadow:0 0 0 3px var(--color)}
- .cap{position:absolute;text-align:center;letter-spacing:0;font-size:13px}.legend{font-size:12px;gap:6px 15px;margin:12px 0;color:#645f57}.legend i{display:inline-block;height:9px;width:9px;border-radius:3px;margin-right:5px}
- .bar{gap:6px}.bar button{min-height:32px;padding:6px 10px}.foot{color:#645f57}.hint span{color:#655f55}.hint strong{font-weight:650}.hint div:first-child{flex:1;min-width:210px}
- [hidden]{display:none!important}
- @media(max-width:700px){.field{flex-basis:100%}.tools,.foot,.hint{padding:12px;gap:10px}.seg button{padding:8px 10px}.head{gap:4px}.legend{font-size:12px}.scroll{max-height:62vh}.node{font-size:13px}.head p{font-size:14px}}
+ :host{display:block;max-width:1220px;margin:46px auto 38px;scroll-margin-top:16px;color:#2b2a28;font:16px/1.4 Figtree,system-ui,sans-serif}
+ *{box-sizing:border-box}header,nav,footer,.note{display:flex;align-items:center;flex-wrap:wrap;gap:8px}header{justify-content:space-between;margin-bottom:16px}
+ small{font-weight:700;letter-spacing:.13em;color:#205e50;font-size:12px}h2{font:650 clamp(25px,3vw,36px)/1.1 'Bricolage Grotesque',system-ui;letter-spacing:-.04em;margin:5px 0}
+ button{background:#fffdf9;border:1px solid #dcd6ca;border-radius:9px;font:600 14px Figtree,system-ui;color:inherit;cursor:pointer;padding:9px 13px}
+ button:hover,button:focus-visible{outline:2px solid #50816e;outline-offset:1px}nav button[aria-pressed=true]{background:#205e50;color:white;border-color:#205e50}
+ article{background:#fffdf9;border:1px solid #ded9ce;border-radius:16px;overflow:hidden}nav{padding:13px 16px;background:#f4f0e9;border-bottom:1px solid #e5dfd5}
+ .viewport{overflow:auto;background:radial-gradient(#dcd8ce80 .85px,transparent 1px) 0 0/18px 18px}
+ .map{position:relative;width:100%;min-width:870px;aspect-ratio:1120/460;container-type:inline-size}
+ svg{width:100%;height:100%;position:absolute;inset:0}
+ .node{position:absolute;transform:translate(-50%,-50%);width:16.25%;height:14.35%;display:grid;align-content:center;justify-items:center;padding:0;gap:3px;background:var(--bg);color:var(--c);border:1.4px solid var(--c);border-radius:12px;font-size:1.45cqw;line-height:1.14}
+ .node span{font-size:1.22cqw;font-weight:500}.node[aria-pressed=true]{background:var(--c);color:white;box-shadow:0 0 0 4px var(--bg)}
+ .node:hover{outline-color:var(--c)}.soft{opacity:.48}g.soft{opacity:.14}.soft:hover,.soft:focus-visible{opacity:1}
+ footer{padding:10px 18px;gap:8px 20px;color:#615e55;font-size:13px;border-block:1px solid #ebe5da}
+ .note{padding:14px 18px;justify-content:space-between}.note div{flex:1;min-width:210px}.note p{margin:3px 0;color:#57584f;font-size:15px;max-width:95ch}
+ .phone{display:none}@media(max-width:870px){.phone{display:block;font-size:13px;padding:8px 14px;color:#625e58}nav{padding:10px}nav button{font-size:13px;padding:8px}footer{gap:5px 10px}}
  </style>
- <div class="head"><div><small>V2 · INTERACTIVE MAP</small><h2>Trace a change through the economy</h2><p>Select a variable to see what affects it or what it affects next.</p></div><button id="back">↑ Original map</button></div>
- <div class="panel"><div class="tools">
- <div class="field"><label for="variable">Variable · 变量</label><select id="variable">${options}</select></div>
- <div><label>Direction · 方向</label><div class="seg"><button data-dir="in">Causes</button><button data-dir="out">Effects</button></div></div>
- <div><label>Steps · 层级</label><div class="seg">${[1,2,3].map(i=>'<button data-depth="'+i+'">'+i+'</button>').join('')}</div></div>
- <div class="field"><label for="scenario">Scenario · 情境</label><select id="scenario">${original.querySelector('#solutions').innerHTML}</select></div>
- </div><div class="hint" aria-live="polite"><div id="info"></div><div class="bar" id="pager"><button id="prev">Previous</button><span id="progress"></span><button id="next">Next</button></div></div>
- <div class="scroll" tabindex="0" aria-label="Interactive economic relationships"><div class="plot"></div></div>
- <div class="foot"><div>+ Same direction　− Opposite　± Depends<br>Dashed lines show delays. Dotted lines show accounting links.</div><div class="bar"><button id="undo">Back one</button><button id="reset">Reset</button></div></div></div>
- <div class="legend">${groups.map((g,i)=>'<span><i style="background:'+['#4C6742','#1C6965','#8E5028','#375D8F','#674B84'][i]+'"></i>'+g+'</span>').join('')}</div>`;
- $('#scenario').options[0].textContent='Free exploration';
- let focus='Policy rate',dir='out',depth=2,scenario='',step=0,history=[];
- const plot=$('.plot'),frame=$('.scroll');
- function remember(){history.push({focus,dir,depth,scenario,step})}
- function explore(n){remember();scenario='';focus=n;if(!edges.some(e=>e[dir==='out'?'a':'b']===n))dir=dir==='out'?'in':'out';draw()}
- function draw(){
- const guided=scenario!=='',reverse=!guided&&dir==='in',cols=[],links=[];
- let title='',caption='';
- if(guided){
- const route=solutionRoutes[+scenario],paths=route.flatMap(([sheet,en,zh,chains])=>chains.map(chain=>({en,zh,seq:chain.map(i=>original.querySelector('#map'+sheet+'-'+(100+i)).dataset.node)})));
- const {en,zh,seq}=paths[step];title=en;caption=zh;
- seq.forEach((n,i)=>{cols.push([n]);if(i){const a=seq[i-1];links.push({i:i-1,j:i,a,b:n,e:edges.find(e=>e.a===a&&e.b===n)})}});
- $('#progress').textContent=(step+1)+' / '+paths.length;$('#prev').disabled=!step;$('#next').disabled=step===paths.length-1;
- }else{
- const seen=new Set([focus]);cols.push([focus]);
- for(let i=0;i<depth;i++){
- const next=[];
- for(const n of cols[i])for(const e of edges){
- const a=reverse?e.b:e.a,b=reverse?e.a:e.b;
- if(a!==n||seen.has(b))continue;
- if(!next.includes(b))next.push(b);
- links.push({i,j:i+1,a,b,e});
+ <header><div><small>V2 · 10 VARIABLES</small><h2>How the economy feeds back on itself</h2></div><button id="back">↑ Original map</button></header>
+ <article><nav aria-label="Feedback loops">${modes.map(([label],i)=>'<button data-mode="'+i+'">'+label+'</button>').join('')}</nav>
+ <div class="phone">Swipe across the map to follow the connections.</div>
+ <div class="viewport" tabindex="0" aria-label="Economic feedback map"><div class="map">
+ <svg viewBox="0 0 1120 460" aria-hidden="true"><defs><marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z" fill="#485c56"/></marker></defs>
+ ${links.map(([a,b,s,d,x,y,delay],i)=>'<g data-edge="'+i+'"><path d="'+d+'" fill="none" stroke="#536961" stroke-width="2" stroke-dasharray="'+(delay?'7 5':'none')+'" marker-end="url(#arrow)"/><circle cx="'+x+'" cy="'+y+'" r="11" fill="#fffdf9" stroke="#c7cec6"/><text x="'+x+'" y="'+(y+6)+'" font-weight="700" font-size="18" text-anchor="middle" fill="#33443e">'+(s>0?'+':'−')+'</text></g>').join('')}</svg>
+ ${nodes.map(([name,zh,x,y,c],i)=>'<button class="node" data-id="'+i+'" style="left:'+x/11.2+'%;top:'+y/4.6+'%;--c:'+['#514273','#175f55','#8b4924'][c]+';--bg:'+['#eee9f6','#dff0e9','#f9e9d9'][c]+'">'+name+'<span lang="zh">'+zh+'</span></button>').join('')}
+ </div></div>
+ <footer><span>+ Same direction</span><span>− Opposite direction</span><span>Dashed = delayed</span><span>B = balancing</span><span>R = reinforcing</span></footer>
+ <div class="note"><div aria-live="polite"><strong></strong><p></p></div><button id="reset">Show all</button></div></article>`;
+ function show(mode=0,id=-1){
+ const active=id>=0?links.flatMap(([a,b],i)=>a===id||b===id?[i]:[]):modes[mode][3];
+ const near=new Set(active?.flatMap(i=>links[i].slice(0,2)));
+ root.querySelectorAll('[data-mode]').forEach((b,i)=>b.setAttribute('aria-pressed',id<0&&mode===i));
+ root.querySelectorAll('.node').forEach((b,i)=>{b.classList.toggle('soft',!!active&&!near.has(i));b.setAttribute('aria-pressed',i===id)});
+ root.querySelectorAll('[data-edge]').forEach((g,i)=>g.classList.toggle('soft',!!active&&!active.includes(i)));
+ $('strong').textContent=id<0?modes[mode][1]:nodes[id][0]+' · '+nodes[id][1];
+ $('p').textContent=id<0?modes[mode][2]:nodes[id][5];
+ $('#reset').hidden=!active;
+ if(id<0){const f=$('.viewport'),xs=active?[...near].map(i=>nodes[i][2]):[560];f.scrollLeft=(Math.max(...xs)+Math.min(...xs))/2240*f.scrollWidth-f.clientWidth/2}
  }
- if(!next.length)break;cols.push(next);next.forEach(n=>seen.add(n));
- }
- title=(reverse?'What influences ':'What changes with ')+focus.toLowerCase()+'?';
- caption=seen.size===1?'No links in this direction. Switch direction to continue.':(seen.size-1)+' related variables · Select a node to continue.';
- }
- $('#variable').value=guided?cols[0][0]:focus;$('#scenario').value=scenario;$('#pager').hidden=!guided;$('#undo').disabled=!history.length;
- root.querySelectorAll('[data-dir],[data-depth]').forEach(b=>b.setAttribute('aria-pressed',!guided&&(b.dataset.dir===dir||+b.dataset.depth===depth)));
- if(guided&&cols[0][0]===cols[cols.length-1][0]){
- const neg=links.filter(l=>l.e?.sign==='−').length;
- title=(neg%2?'B · Balancing loop — ':'R · Reinforcing loop — ')+title;
- }
- $('#info').innerHTML='<strong>'+title+'</strong><br><span>'+caption+'</span>';
-
- const width=frame.clientWidth,mobile=width<600,W=mobile?143:178,H=76,gap=mobile?48:76;
- const per=guided?Math.max(1,Math.min(cols.length,Math.floor((width+gap-32)/(W+gap)))):cols.length;
- const dx=Math.max(W+gap,Math.min(355,(width-W-42)/Math.max(1,per-1)));
- const full=Math.max(width,Math.ceil((per-1)*dx+W+36)),rows=guided?Math.ceil(cols.length/per):Math.max(...cols.map(c=>c.length));
- const height=guided?Math.max(272,rows*140+45):Math.max(270,rows*100+60),pos=[];
- plot.style.width=full+'px';plot.style.height=height+'px';
- let html='',lines='',tags='';
- cols.forEach((col,i)=>{
- const r=Math.floor(i/per),x=(full-(per-1)*dx)/2+(reverse?per-i-1:guided&&r%2?per-1-i%per:i%per)*dx;
- pos[i]=new Map();
- if(!guided)html+='<div class="cap" style="top:17px;left:'+(x-W/2)+'px;width:'+W+'px">'+(!i?'Selected':(reverse?'Causes':'Effects')+' · '+i)+'</div>';
- col.forEach((n,k)=>{
- const y=guided?(height-(rows-1)*140)/2+r*140:height/2+13+(k-(col.length-1)/2)*Math.min(143,(height-60)/col.length);
- pos[i].set(n,{x,y});const m=nodes.get(n);
- html+='<button class="node '+(!i?'focus':'')+'" data-name="'+n+'" style="--bg:'+m.bg+';--color:'+m.c+';left:'+(x-W/2)+'px;top:'+(y-H/2)+'px;width:'+W+'px;height:'+H+'px">'+n+'<span lang="zh">'+m.zh+'</span></button>';
- });
- });
- for(const {i,j,a,b,e} of links){
- let p=pos[i].get(a),q=pos[j].get(b);if(reverse)[p,q]=[q,p];
- const vertical=p.x===q.x,x=p.x+(vertical?0:Math.sign(q.x-p.x)*W/2),y=p.y+(vertical?H/2:0),u=q.x-(vertical?0:Math.sign(q.x-p.x)*(W/2+2)),v=q.y-(vertical?H/2+2:0);
- const mid=(x+u)/2,cy=(y+v)/2;
- const d=vertical?'M'+x+','+y+' L'+u+','+v:'M'+x+','+y+' C'+mid+','+y+' '+mid+','+v+' '+u+','+v;
- lines+='<path d="'+d+'" stroke="#7a827b" stroke-width="1.65" fill="none" marker-end="url(#tip)" stroke-dasharray="'+(e?.dash||'none')+'"/>';
- const t=vertical ? .5 : reverse ? .28 : .72,tx=vertical?x:x+(u-x)*(1.5*t-1.5*t*t+t*t*t),ty=vertical?cy:y+(v-y)*(3*t*t-2*t*t*t);
- if(e)tags+='<g transform="translate('+tx+' '+ty+')"><circle r="9" fill="#fffdf9" stroke="#d6d9ce"/><text text-anchor="middle" y="5" fill="#34453d" font-size="15" font-weight="700">'+e.sign+'</text></g>';
- }
- plot.innerHTML='<svg width="'+full+'" height="'+height+'" aria-hidden="true"><defs><marker id="tip" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z" fill="#626e67"/></marker></defs>'+lines+tags+'</svg>'+html;
- frame.scrollLeft=reverse?full:0;frame.scrollTop=guided?0:(height-frame.clientHeight)/2;
- }
- $('#variable').onchange=e=>explore(e.target.value);
- $('#scenario').onchange=e=>{remember();scenario=e.target.value;step=0;draw()};
- $('#back').onclick=()=>original.scrollIntoView({block:'start'});
- root.addEventListener('click',ev=>{
- const b=ev.target.closest('button');if(!b||b.id==='back')return;
- if(b.dataset.name){explore(b.dataset.name);if(!ev.detail) $('.focus').focus({preventScroll:true});return}
- if(b.id==='reset'){focus='Policy rate';depth=2;dir='out';scenario='';step=0;history=[]}
- else if(b.id==='undo'){if(!history.length)return;({focus,dir,depth,scenario,step}=history.pop())}
- else if(b.id==='prev'||b.id==='next')step+=b.id==='prev'?-1:1;
- else {remember();if(scenario!=='')focus=$('#variable').value;scenario='';if(b.dataset.dir)dir=b.dataset.dir;else depth=+b.dataset.depth}
- draw();
- });
- let last=frame.clientWidth;const ro=new ResizeObserver(()=>{if(frame.clientWidth!==last){last=frame.clientWidth;draw()}});ro.observe(frame);
- const clean=new MutationObserver(()=>{if(!box.isConnected){ro.disconnect();clean.disconnect()}});clean.observe(host,{childList:true});
- draw();
+ root.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.id==='back')original.scrollIntoView();else if(b.dataset.id!==undefined)show(0,b.getAttribute('aria-pressed')==='true'?-1:+b.dataset.id);else show(+b.dataset.mode||0)});
+ jump.onclick=()=>{show();box.scrollIntoView()};
+ show();
 }
 new MutationObserver(mount).observe(host,{childList:true});mount();
 })();
